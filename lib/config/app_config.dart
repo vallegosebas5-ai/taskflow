@@ -3,7 +3,7 @@
 ///
 /// Se cargan con:
 /// `flutter run --dart-define-from-file=cloudinary.json`
-/// (ver `cloudinary.example.json` y el README).
+/// (`cloudinary.json` viene en el repositorio; ver el README).
 class AppConfig {
   AppConfig._();
 

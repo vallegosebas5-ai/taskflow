@@ -46,6 +46,3 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
-
-# Configuración local de Cloudinary (copiar de cloudinary.example.json)
-cloudinary.json

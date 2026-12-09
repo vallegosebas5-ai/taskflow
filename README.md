@@ -26,33 +26,25 @@ Aplicación de gestión de tareas hecha en **Flutter** para **Android** (tambié
 git clone https://github.com/vallegosebas5-ai/taskflow.git
 cd taskflow
 flutter pub get
+flutter run --dart-define-from-file=cloudinary.json  # con fotos (recomendado)
 flutter run                                          # sin fotos
-flutter run --dart-define-from-file=cloudinary.json  # con fotos (ver abajo)
 ```
 
-### Configurar Cloudinary (fotos)
+### Cloudinary (fotos)
 
-En el repositorio **no hay claves ni secretos**. La app solo necesita dos datos públicos, que se pasan al compilar:
+El archivo **`cloudinary.json` ya viene en el repositorio** con la cuenta del equipo, así que no hay que configurar nada: basta con ejecutar `flutter run --dart-define-from-file=cloudinary.json`.
 
-1. Crear una cuenta gratuita en <https://cloudinary.com>. El **cloud name** aparece en el Dashboard.
-2. En *Settings → Upload → Upload presets* crear un preset con **Signing mode: Unsigned** y anotar su nombre.
-3. Copiar el archivo de ejemplo y completarlo:
+```json
+{
+  "CLOUDINARY_CLOUD_NAME": "dmaohtuus",
+  "CLOUDINARY_UPLOAD_PRESET": "TaskFlow",
+  "CLOUDINARY_FOLDER": "taskflow"
+}
+```
 
-   ```bash
-   cp cloudinary.example.json cloudinary.json
-   ```
-
-   ```json
-   {
-     "CLOUDINARY_CLOUD_NAME": "mi-cloud-name",
-     "CLOUDINARY_UPLOAD_PRESET": "mi-preset-sin-firma",
-     "CLOUDINARY_FOLDER": "taskflow"
-   }
-   ```
-
-4. Ejecutar con `flutter run --dart-define-from-file=cloudinary.json`.
-
-`cloudinary.json` está en `.gitignore` y no se sube al repositorio. El **API secret** de Cloudinary nunca se pone en la app. Sin esta configuración la app funciona igual: los botones de foto quedan desactivados y se muestra un aviso.
+- Estos datos **no son secretos**: el *cloud name* y un *upload preset* **sin firma (Unsigned)** también quedan dentro del APK. El **API Key** y el **API Secret** de Cloudinary **nunca** se ponen en la app ni en el repositorio.
+- Para usar otra cuenta: crear una cuenta gratuita en <https://cloudinary.com>, copiar el *cloud name* del Dashboard, crear en *Settings → Upload → Upload presets* un preset con **Signing mode: Unsigned** y cambiar esos valores en `cloudinary.json`.
+- Si se ejecuta sin `--dart-define-from-file`, la app funciona igual pero los botones de foto quedan desactivados y se muestra un aviso.
 
 Las fotos quedan en *Media Library → carpeta `taskflow`*.
 
