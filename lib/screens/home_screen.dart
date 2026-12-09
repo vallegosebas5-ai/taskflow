@@ -4,7 +4,9 @@ import '../models/task.dart';
 import '../repositories/favorites_repository.dart';
 import '../services/task_storage.dart';
 import '../widgets/task_tile.dart';
+import 'task_detail_screen.dart';
 import 'task_form_screen.dart';
+import 'task_map_screen.dart';
 
 enum TaskFilter { todas, pendientes, completadas }
 
@@ -128,6 +130,35 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Abre el detalle; si ahí se editó la tarea, se guarda el cambio.
+  Future<void> _openDetail(Task task) async {
+    final result = await Navigator.of(context).push<Task>(
+      MaterialPageRoute(
+        builder: (_) =>
+            TaskDetailScreen(task: task, favoritesRepository: _favorites),
+      ),
+    );
+    if (result != null) {
+      _updateTasks(_tasks.map((t) => t.id == result.id ? result : t).toList());
+    }
+    // La estrella pudo cambiar dentro del detalle.
+    try {
+      final ids = await _favorites.getFavoriteIds();
+      if (mounted) setState(() => _favoriteIds = ids);
+    } catch (_) {}
+  }
+
+  void _openMap() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TaskMapScreen(
+          tasks: () => _tasks,
+          onOpenTask: _openDetail,
+        ),
+      ),
+    );
+  }
+
   void _toggleTask(Task task, bool completed) {
     _updateTasks(
       _tasks
@@ -174,6 +205,11 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('TaskFlow'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.map_outlined),
+            tooltip: 'Ver mapa',
+            onPressed: _openMap,
+          ),
+          IconButton(
             icon: Icon(_onlyFavorites ? Icons.star : Icons.star_border),
             tooltip: _onlyFavorites ? 'Ver todas' : 'Ver solo favoritas',
             onPressed: () => setState(() => _onlyFavorites = !_onlyFavorites),
@@ -217,7 +253,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             task: task,
                             onToggle: (value) => _toggleTask(task, value),
                             onDelete: () => _deleteTask(task),
-                            onTap: () => _openForm(task),
+                            onTap: () => _openDetail(task),
                             isFavorite: _favoriteIds.contains(task.id),
                             onToggleFavorite: () => _toggleFavorite(task),
                           );

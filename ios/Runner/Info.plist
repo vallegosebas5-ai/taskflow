@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>TaskFlow usa tu ubicación para marcar dónde se hace una tarea.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TaskFlow usa tus fotos para adjuntar una imagen a la tarea.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>TaskFlow usa la cámara para tomar una foto de la tarea.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
