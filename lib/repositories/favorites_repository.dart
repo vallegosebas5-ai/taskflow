@@ -35,7 +35,8 @@ class SqliteFavoritesRepository extends FavoritesRepository {
   static const table = 'favorites';
   static const _version = 1;
 
-  final DatabaseFactory _factory;
+  /// null = la base de sqflite del teléfono (se busca al abrir).
+  final DatabaseFactory? factory;
 
   /// Ruta de la base. Si es null se usa la carpeta de bases de la app.
   final String? databasePath;
@@ -43,16 +44,18 @@ class SqliteFavoritesRepository extends FavoritesRepository {
 
   /// [factory] y [databasePath] solo se cambian en las pruebas
   /// (por ejemplo, para usar una base en memoria).
-  SqliteFavoritesRepository({DatabaseFactory? factory, this.databasePath})
-    : _factory = factory ?? databaseFactory;
+  SqliteFavoritesRepository({this.factory, this.databasePath});
 
   /// Abre la base una sola vez y reutiliza la conexión.
   Future<Database> get _db => _database ??= _open();
 
   Future<Database> _open() async {
+    // Si SQLite no está disponible, el error salta aquí (al usarlo) y la
+    // pantalla lo maneja, en vez de fallar al crear el repositorio.
+    final factory = this.factory ?? databaseFactory;
     final path =
-        databasePath ?? p.join(await _factory.getDatabasesPath(), databaseName);
-    return _factory.openDatabase(
+        databasePath ?? p.join(await factory.getDatabasesPath(), databaseName);
+    return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
         version: _version,

@@ -41,11 +41,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
   ScaffoldMessenger.of(tester.element(find.byType(TaskFormScreen)))
       .removeCurrentSnackBar();
   await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).first,
-  );
+  await tester.scrollUntilVisible(finder, 200, scrollable: _formList());
   await tester.pumpAndSettle();
 }
 
@@ -86,6 +82,9 @@ void main() {
     expect(find.text('Foto subida'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Guardar'));
+    // Guardar es lo último del formulario: se baja hasta el final.
+    await tester.drag(_formList(), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
@@ -111,6 +110,9 @@ void main() {
     expect(find.textContaining('Invalid image file'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Guardar'));
+    // Guardar es lo último del formulario: se baja hasta el final.
+    await tester.drag(_formList(), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(results.single!.photoUrl, isNull);
@@ -159,8 +161,20 @@ void main() {
     expect(find.text('Agregar ubicación'), findsOneWidget);
 
     await _scrollTo(tester, find.text('Guardar'));
+    // Guardar es lo último del formulario: se baja hasta el final.
+    await tester.drag(_formList(), const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
     expect(results.single!.hasLocation, isFalse);
   });
 }
+
+/// Lista con scroll del formulario (no la de la pantalla de atrás
+/// ni la interna de los campos de texto).
+Finder _formList() => find
+    .descendant(
+      of: find.byType(TaskFormScreen),
+      matching: find.byType(Scrollable),
+    )
+    .first;

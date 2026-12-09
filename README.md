@@ -1,36 +1,127 @@
 # TaskFlow
 
-Aplicación de gestión de tareas desarrollada en Flutter.
+Aplicación de gestión de tareas hecha en **Flutter** para **Android** (también compila para iOS, web y escritorio).
 
-## Funcionalidades
+## Funciones
 
-- Crear, editar y eliminar tareas (con opción de deshacer).
-- Cada tarea tiene título, descripción, fecha límite y prioridad (alta, media o baja).
-- Lista ordenada por fecha límite.
-- Filtro por estado: todas, pendientes o completadas.
-- Marcar tareas como completadas con una casilla.
-- Color según la prioridad (rojo = alta, naranja = media, verde = baja).
-- Las tareas se guardan en el dispositivo (`shared_preferences`), en formato JSON.
+- **Tareas:** crear, editar y eliminar (con «Deshacer»). Cada tarea tiene título, descripción, fecha límite y prioridad (alta, media o baja).
+- **Lista:** ordenada por fecha límite, con filtros *Todas / Pendientes / Completadas* y una casilla para marcar la tarea como completada.
+- **Favoritas (SQLite):** la estrella de cada tarea la guarda en la tabla `favorites` de la base local `taskflow.db`. Se conserva al cerrar y abrir la app, y el botón ★ de la barra muestra solo las favoritas.
+- **Mapa (OpenStreetMap):** cada tarea puede tener una ubicación. Se elige tocando el mapa o con «Usar mi ubicación». La pantalla *Mapa de tareas* muestra un marcador por tarea, con el color de su prioridad (gris si está completada); al tocarlo se abre el detalle. La atribución «© OpenStreetMap contributors» se ve siempre.
+- **Foto (Cloudinary):** desde el formulario se elige una foto de la galería o se toma con la cámara. Se sube a Cloudinary con un *upload preset* sin firma y se muestra en el detalle de la tarea.
+- **Detalle de la tarea:** datos, foto, mapa pequeño con la ubicación, estrella de favorita y botón para editar.
+
+## Requisitos
+
+| Herramienta | Versión |
+|---|---|
+| Flutter | **3.50 o superior** (Dart 3.14). Se comprueba con `flutter --version`; si es más antiguo, `flutter upgrade` |
+| Android SDK | el que instala Android Studio (minSdk: el de Flutter) |
+
+> El proyecto usa `material_ui`, el paquete oficial de Material de Flutter (`import 'package:material_ui/material_ui.dart'`). Por eso necesita Flutter 3.50 o superior.
+
+## Cómo ejecutarlo
+
+```bash
+git clone https://github.com/vallegosebas5-ai/taskflow.git
+cd taskflow
+flutter pub get
+flutter run                                          # sin fotos
+flutter run --dart-define-from-file=cloudinary.json  # con fotos (ver abajo)
+```
+
+### Configurar Cloudinary (fotos)
+
+En el repositorio **no hay claves ni secretos**. La app solo necesita dos datos públicos, que se pasan al compilar:
+
+1. Crear una cuenta gratuita en <https://cloudinary.com>. El **cloud name** aparece en el Dashboard.
+2. En *Settings → Upload → Upload presets* crear un preset con **Signing mode: Unsigned** y anotar su nombre.
+3. Copiar el archivo de ejemplo y completarlo:
+
+   ```bash
+   cp cloudinary.example.json cloudinary.json
+   ```
+
+   ```json
+   {
+     "CLOUDINARY_CLOUD_NAME": "mi-cloud-name",
+     "CLOUDINARY_UPLOAD_PRESET": "mi-preset-sin-firma",
+     "CLOUDINARY_FOLDER": "taskflow"
+   }
+   ```
+
+4. Ejecutar con `flutter run --dart-define-from-file=cloudinary.json`.
+
+`cloudinary.json` está en `.gitignore` y no se sube al repositorio. El **API secret** de Cloudinary nunca se pone en la app. Sin esta configuración la app funciona igual: los botones de foto quedan desactivados y se muestra un aviso.
+
+Las fotos quedan en *Media Library → carpeta `taskflow`*.
+
+### Permisos
+
+- **Android** (`android/app/src/main/AndroidManifest.xml`): `INTERNET` (mapa y fotos) y `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` (botón «Usar mi ubicación»). La galería y la cámara usan el selector del sistema y no necesitan permisos extra.
+- **iOS** (`ios/Runner/Info.plist`): textos de permiso para ubicación, fotos y cámara.
 
 ## Estructura
 
 ```
 lib/
-├── main.dart                   # Punto de entrada (TaskFlowApp)
-├── models/
-│   └── task.dart               # Modelo Task + enum Priority, toJson/fromJson
-├── screens/
-│   ├── home_screen.dart        # Lista, filtros y botón para agregar
-│   └── task_form_screen.dart   # Formulario de creación/edición
+├── main.dart                      # Punto de entrada y tema
+├── config/app_config.dart         # Datos de Cloudinary (dart-define) y de OSM
+├── models/task.dart               # Modelo Task (+ ubicación y foto) y prioridad
+├── repositories/
+│   └── favorites_repository.dart  # Favoritas en SQLite (tabla favorites)
 ├── services/
-│   └── task_storage.dart       # Persistencia local
+│   ├── task_storage.dart          # Tareas en shared_preferences (JSON)
+│   ├── cloudinary_service.dart    # Subida de fotos (preset sin firma)
+│   └── location_service.dart      # Ubicación actual con permisos
+├── screens/
+│   ├── home_screen.dart           # Lista, filtros, favoritas
+│   ├── task_form_screen.dart      # Crear/editar (ubicación y foto)
+│   ├── task_detail_screen.dart    # Detalle de la tarea
+│   ├── task_map_screen.dart       # Mapa con marcadores
+│   └── location_picker_screen.dart# Elegir ubicación en el mapa
 └── widgets/
-    └── task_tile.dart          # Elemento de la lista de tareas
+    ├── task_tile.dart             # Elemento de la lista
+    ├── task_photo.dart            # Foto con carga y error
+    └── osm_layers.dart            # Teselas, atribución y pin de OSM
+test/                              # Pruebas (ver abajo)
 ```
 
-## Cómo ejecutar
+## Pruebas
 
 ```bash
-flutter pub get
-flutter run
+flutter analyze
+flutter test
 ```
+
+| Archivo | Qué prueba |
+|---|---|
+| `test/models/task_test.dart` | JSON con ubicación y foto, tareas antiguas sin esos campos, `copyWith` |
+| `test/services/task_storage_test.dart` | Guardar y cargar tareas; datos dañados no cierran la app |
+| `test/services/cloudinary_service_test.dart` | Subida sin firma (sin `api_key` ni `signature`), errores, sin conexión, sin configuración |
+| `test/repositories/favorites_repository_test.dart` | SQLite real (FFI): agregar, quitar, no duplicar, **persistir al cerrar y reabrir** |
+| `test/screens/home_screen_test.dart` | Orden por fecha, filtros, completar, eliminar con «Deshacer», crear, abrir detalle |
+| `test/screens/task_form_screen_test.dart` | Validación del título, guardar y editar |
+| `test/widgets/home_favorites_test.dart` | Estrella, filtro de favoritas, borrar o restaurar la favorita |
+| `test/widgets/task_map_screen_test.dart` | Un marcador por tarea con ubicación, atribución visible, tocar marcador → detalle |
+| `test/widgets/task_detail_screen_test.dart` | Datos, foto, ubicación y estrella en el detalle |
+| `test/widgets/task_form_photo_test.dart` | Subir foto, error de Cloudinary, botones sin configuración, quitar ubicación |
+| `test/widget_test.dart` | La app arranca |
+
+En las pruebas no se usa internet: Cloudinary se simula con `MockClient` y el mapa se dibuja sin descargar teselas (`loadTiles: false`). GitHub Actions (`.github/workflows/flutter.yml`) corre `flutter analyze` y `flutter test` en cada push y pull request.
+
+## Equipo y organización
+
+Tablero de Trello: **TaskFlow** (listas Pendiente → En proceso → En revisión → Terminado). Cada tarjeta se entrega con un PR desde su rama `feature/...`.
+
+| Integrante | Tarjetas |
+|---|---|
+| Sebastian Vallejos | Proyecto y repositorio, estructura MVVM y `go_router`, autenticación con Firebase, `shared_preferences`, validaciones |
+| Daniela Flores | Pantalla principal, formulario, tareas en Firestore, completar/eliminar/filtrar |
+| Romina Poma Matias | Favoritas en SQLite (`feature/sqlite-favoritos`), mapa OSM y Cloudinary (`feature/mapa-cloudinary`), pruebas, corrección de errores y README (`feature/pruebas-readme`) |
+
+## Créditos
+
+- Mapas: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), mostrados con [flutter_map](https://pub.dev/packages/flutter_map). Se respeta la [política de uso de teselas](https://operations.osmfoundation.org/policies/tiles/), con un `userAgentPackageName` que identifica la app.
+- Fotos: [Cloudinary](https://cloudinary.com) (plan gratuito).
+- Base local: [sqflite](https://pub.dev/packages/sqflite).
