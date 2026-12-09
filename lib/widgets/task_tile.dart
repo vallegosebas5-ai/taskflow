@@ -9,12 +9,20 @@ class TaskTile extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback? onTap;
 
+  /// Si la tarea está marcada como favorita (estrella llena).
+  final bool isFavorite;
+
+  /// Al tocar la estrella. Si es null, la estrella no se muestra.
+  final VoidCallback? onToggleFavorite;
+
   const TaskTile({
     super.key,
     required this.task,
     required this.onToggle,
     required this.onDelete,
     this.onTap,
+    this.isFavorite = false,
+    this.onToggleFavorite,
   });
 
   String _formatDate(DateTime d) {
@@ -71,10 +79,25 @@ class TaskTile extends StatelessWidget {
             ),
           ],
         ),
-        trailing: IconButton(
-          icon: const Icon(Icons.delete_outline),
-          tooltip: 'Eliminar',
-          onPressed: onDelete,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (onToggleFavorite != null)
+              IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.star : Icons.star_border,
+                  color: isFavorite ? Colors.amber : null,
+                ),
+                tooltip:
+                    isFavorite ? 'Quitar de favoritas' : 'Marcar como favorita',
+                onPressed: onToggleFavorite,
+              ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Eliminar',
+              onPressed: onDelete,
+            ),
+          ],
         ),
       ),
     );

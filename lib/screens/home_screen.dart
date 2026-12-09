@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/task.dart';
+import '../repositories/favorites_repository.dart';
 import '../services/task_storage.dart';
 import '../widgets/task_tile.dart';
 import 'task_form_screen.dart';
@@ -22,7 +23,11 @@ extension TaskFilterLabel on TaskFilter {
 
 /// Pantalla principal: lista de tareas ordenada por fecha con filtros.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  /// Repositorio de favoritas. Si no se pasa, se usa SQLite.
+  /// Las pruebas pasan uno en memoria.
+  final FavoritesRepository? favoritesRepository;
+
+  const HomeScreen({super.key, this.favoritesRepository});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -30,23 +35,64 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _storage = TaskStorage();
+  late final FavoritesRepository _favorites;
   List<Task> _tasks = [];
+  Set<String> _favoriteIds = {};
   TaskFilter _filter = TaskFilter.todas;
+  bool _onlyFavorites = false;
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    _favorites = widget.favoritesRepository ?? SqliteFavoritesRepository();
     _loadTasks();
   }
 
   Future<void> _loadTasks() async {
     final tasks = await _storage.loadTasks();
+    var favoriteIds = <String>{};
+    try {
+      favoriteIds = await _favorites.getFavoriteIds();
+    } catch (_) {
+      // Si la base local falla, la lista se muestra igual, sin estrellas.
+      _showMessage('No se pudieron cargar las favoritas');
+    }
     if (!mounted) return;
     setState(() {
       _tasks = tasks;
+      _favoriteIds = favoriteIds;
       _loading = false;
     });
+  }
+
+  void _showMessage(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _toggleFavorite(Task task) async {
+    final wasFavorite = _favoriteIds.contains(task.id);
+    // Se actualiza la pantalla al instante y luego se guarda en SQLite.
+    setState(() {
+      wasFavorite ? _favoriteIds.remove(task.id) : _favoriteIds.add(task.id);
+    });
+    try {
+      if (wasFavorite) {
+        await _favorites.removeFavorite(task.id);
+      } else {
+        await _favorites.addFavorite(task.id);
+      }
+    } catch (_) {
+      // Si no se pudo guardar, se deshace el cambio en pantalla.
+      if (!mounted) return;
+      setState(() {
+        wasFavorite ? _favoriteIds.add(task.id) : _favoriteIds.remove(task.id);
+      });
+      _showMessage('No se pudo guardar la favorita');
+    }
   }
 
   void _updateTasks(List<Task> tasks) {
@@ -64,7 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
         case TaskFilter.completadas:
           return t.completed;
       }
-    }).toList();
+    }).where((t) => !_onlyFavorites || _favoriteIds.contains(t.id)).toList();
     filtered.sort((a, b) => a.dueDate.compareTo(b.dueDate));
     return filtered;
   }
@@ -92,7 +138,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _deleteTask(Task task) {
     final previous = List<Task>.from(_tasks);
+    final wasFavorite = _favoriteIds.contains(task.id);
     _updateTasks(_tasks.where((t) => t.id != task.id).toList());
+    if (wasFavorite) {
+      // Una tarea borrada no debe quedar en la tabla de favoritas.
+      setState(() => _favoriteIds.remove(task.id));
+      _favorites.removeFavorite(task.id).catchError((_) {});
+    }
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -101,7 +153,13 @@ class _HomeScreenState extends State<HomeScreen> {
           content: Text('Tarea "${task.title}" eliminada'),
           action: SnackBarAction(
             label: 'Deshacer',
-            onPressed: () => _updateTasks(previous),
+            onPressed: () {
+              _updateTasks(previous);
+              if (wasFavorite) {
+                setState(() => _favoriteIds.add(task.id));
+                _favorites.addFavorite(task.id).catchError((_) {});
+              }
+            },
           ),
         ),
       );
@@ -114,6 +172,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('TaskFlow'),
+        actions: [
+          IconButton(
+            icon: Icon(_onlyFavorites ? Icons.star : Icons.star_border),
+            tooltip: _onlyFavorites ? 'Ver todas' : 'Ver solo favoritas',
+            onPressed: () => setState(() => _onlyFavorites = !_onlyFavorites),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -135,7 +200,13 @@ class _HomeScreenState extends State<HomeScreen> {
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : tasks.isEmpty
-                    ? const Center(child: Text('No hay tareas'))
+                    ? Center(
+                        child: Text(
+                          _onlyFavorites
+                              ? 'No hay tareas favoritas'
+                              : 'No hay tareas',
+                        ),
+                      )
                     : ListView.builder(
                         padding: const EdgeInsets.only(bottom: 88),
                         itemCount: tasks.length,
@@ -147,6 +218,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             onToggle: (value) => _toggleTask(task, value),
                             onDelete: () => _deleteTask(task),
                             onTap: () => _openForm(task),
+                            isFavorite: _favoriteIds.contains(task.id),
+                            onToggleFavorite: () => _toggleFavorite(task),
                           );
                         },
                       ),
