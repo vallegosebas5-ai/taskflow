@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/task.dart';
 import '../services/cloudinary_service.dart';
-import '../widgets/task_photo.dart';
+import 'widgets/task_photo.dart';
 import 'location_picker_screen.dart';
 
 /// Formulario para crear o editar una tarea.

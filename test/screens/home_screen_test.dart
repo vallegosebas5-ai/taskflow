@@ -4,8 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/home_screen.dart';
-import 'package:taskflow/screens/task_form_screen.dart';
+import 'package:taskflow/main.dart';
+import 'package:taskflow/views/task_form_screen.dart';
 import 'package:taskflow/services/task_storage.dart';
 
 import '../helpers/in_memory_favorites_repository.dart';
@@ -27,9 +27,7 @@ Future<void> _pumpHome(WidgetTester tester, List<Task> tasks) async {
     'tasks': jsonEncode(tasks.map((t) => t.toJson()).toList()),
   });
   await tester.pumpWidget(
-    MaterialApp(
-      home: HomeScreen(favoritesRepository: InMemoryFavoritesRepository()),
-    ),
+    TaskFlowApp(favoritesRepository: InMemoryFavoritesRepository()),
   );
   await tester.pumpAndSettle();
 }

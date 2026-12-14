@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/task_detail_screen.dart';
-import 'package:taskflow/widgets/task_photo.dart';
+import 'package:taskflow/viewmodels/task_list_view_model.dart';
+import 'package:taskflow/views/task_detail_screen.dart';
+import 'package:taskflow/views/widgets/task_photo.dart';
 
 import '../helpers/in_memory_favorites_repository.dart';
+import '../helpers/pump_helpers.dart';
 
 void main() {
   final task = Task(
@@ -18,21 +20,18 @@ void main() {
     photoUrl: 'https://res.cloudinary.com/demo/image/upload/v1/foto.jpg',
   );
 
-  Future<void> pumpDetail(
+  Future<TaskListViewModel> pumpDetail(
     WidgetTester tester,
     Task task,
     InMemoryFavoritesRepository favorites,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TaskDetailScreen(
-          task: task,
-          favoritesRepository: favorites,
-          loadTiles: false,
-        ),
-      ),
+  ) {
+    SharedPreferences.setMockInitialValues({});
+    return pumpScreen(
+      tester,
+      screen: TaskDetailScreen(taskId: task.id, loadTiles: false),
+      tasks: [task],
+      favorites: favorites,
     );
-    await tester.pumpAndSettle();
   }
 
   testWidgets('muestra datos, foto y ubicación de la tarea', (tester) async {

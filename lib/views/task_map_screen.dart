@@ -1,44 +1,25 @@
 import 'package:flutter_map/flutter_map.dart';
+import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../models/task.dart';
-import '../widgets/osm_layers.dart';
+import '../viewmodels/task_list_view_model.dart';
+import 'widgets/osm_layers.dart';
 
 /// Mapa de OpenStreetMap con un marcador por cada tarea que tiene ubicación.
-/// Al tocar un marcador se abre el detalle de la tarea.
-class TaskMapScreen extends StatefulWidget {
-  /// Devuelve la lista actual de tareas (se vuelve a leer al regresar
-  /// del detalle, por si la tarea cambió).
-  final List<Task> Function() tasks;
-
-  /// Abre el detalle de la tarea tocada.
-  final Future<void> Function(Task task) onOpenTask;
-
+/// Al tocar un marcador se abre el detalle de la tarea (`/tarea/:id`).
+class TaskMapScreen extends StatelessWidget {
   /// false solo en las pruebas, para no descargar teselas.
   final bool loadTiles;
 
-  const TaskMapScreen({
-    super.key,
-    required this.tasks,
-    required this.onOpenTask,
-    this.loadTiles = true,
-  });
-
-  @override
-  State<TaskMapScreen> createState() => _TaskMapScreenState();
-}
-
-class _TaskMapScreenState extends State<TaskMapScreen> {
-  Future<void> _open(Task task) async {
-    await widget.onOpenTask(task);
-    // Al volver, se redibuja con los datos actualizados.
-    if (mounted) setState(() {});
-  }
+  const TaskMapScreen({super.key, this.loadTiles = true});
 
   @override
   Widget build(BuildContext context) {
-    final located = widget.tasks().where((t) => t.hasLocation).toList();
+    final tasks = context.watch<TaskListViewModel>().tasks;
+    final located = tasks.where((t) => t.hasLocation).toList();
     final points = [for (final t in located) LatLng(t.latitude!, t.longitude!)];
 
     return Scaffold(
@@ -59,7 +40,7 @@ class _TaskMapScreenState extends State<TaskMapScreen> {
                   : null,
             ),
             children: [
-              if (widget.loadTiles) osmTileLayer(),
+              if (loadTiles) osmTileLayer(),
               MarkerLayer(
                 markers: [
                   for (final task in located)
@@ -72,7 +53,7 @@ class _TaskMapScreenState extends State<TaskMapScreen> {
                       child: Tooltip(
                         message: task.title,
                         child: GestureDetector(
-                          onTap: () => _open(task),
+                          onTap: () => context.push('/tarea/${task.id}'),
                           child: TaskPin(
                             color: task.completed
                                 ? Colors.grey
