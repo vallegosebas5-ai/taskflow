@@ -1,0 +1,5 @@
+{
+  "CLOUDINARY_CLOUD_NAME": "dmaohtuus",
+  "CLOUDINARY_UPLOAD_PRESET": "TaskFlow",
+  "CLOUDINARY_FOLDER": "taskflow"
+}

@@ -36,6 +36,13 @@ class Task {
   final Priority priority;
   final bool completed;
 
+  /// Ubicación de la tarea (opcional). Se muestra como marcador en el mapa.
+  final double? latitude;
+  final double? longitude;
+
+  /// URL pública (https) de la foto subida a Cloudinary (opcional).
+  final String? photoUrl;
+
   const Task({
     required this.id,
     required this.title,
@@ -43,8 +50,21 @@ class Task {
     required this.dueDate,
     this.priority = Priority.media,
     this.completed = false,
+    this.latitude,
+    this.longitude,
+    this.photoUrl,
   });
 
+  /// true si la tarea tiene latitud y longitud.
+  bool get hasLocation => latitude != null && longitude != null;
+
+  /// true si la tarea tiene una foto subida.
+  bool get hasPhoto => photoUrl != null && photoUrl!.isNotEmpty;
+
+  /// Copia la tarea cambiando solo los campos indicados.
+  ///
+  /// Como `null` significa "no cambiar", para borrar la ubicación o la foto
+  /// se usan [clearLocation] y [clearPhoto].
   Task copyWith({
     String? id,
     String? title,
@@ -52,6 +72,11 @@ class Task {
     DateTime? dueDate,
     Priority? priority,
     bool? completed,
+    double? latitude,
+    double? longitude,
+    String? photoUrl,
+    bool clearLocation = false,
+    bool clearPhoto = false,
   }) {
     return Task(
       id: id ?? this.id,
@@ -60,6 +85,9 @@ class Task {
       dueDate: dueDate ?? this.dueDate,
       priority: priority ?? this.priority,
       completed: completed ?? this.completed,
+      latitude: clearLocation ? null : (latitude ?? this.latitude),
+      longitude: clearLocation ? null : (longitude ?? this.longitude),
+      photoUrl: clearPhoto ? null : (photoUrl ?? this.photoUrl),
     );
   }
 
@@ -70,6 +98,9 @@ class Task {
         'dueDate': dueDate.toIso8601String(),
         'priority': priority.name,
         'completed': completed,
+        if (hasLocation) 'latitude': latitude,
+        if (hasLocation) 'longitude': longitude,
+        if (hasPhoto) 'photoUrl': photoUrl,
       };
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -83,6 +114,10 @@ class Task {
         orElse: () => Priority.media,
       ),
       completed: (json['completed'] as bool?) ?? false,
+      // Las tareas guardadas antes no tienen estos campos: quedan en null.
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
+      photoUrl: json['photoUrl'] as String?,
     );
   }
 }
