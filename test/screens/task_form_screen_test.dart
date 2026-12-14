@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/task_form_screen.dart';
+import 'package:taskflow/views/task_form_screen.dart';
 import 'package:taskflow/services/cloudinary_service.dart';
 
 Future<List<Task?>> _openForm(WidgetTester tester, {Task? task}) async {

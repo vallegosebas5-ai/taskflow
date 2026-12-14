@@ -57,25 +57,30 @@ Las fotos quedan en *Media Library → carpeta `taskflow`*.
 
 ```
 lib/
-├── main.dart                      # Punto de entrada y tema
+├── main.dart                      # Punto de entrada, tema y Provider
+├── router.dart                    # Rutas (go_router)
 ├── config/app_config.dart         # Datos de Cloudinary (dart-define) y de OSM
 ├── models/task.dart               # Modelo Task (+ ubicación y foto) y prioridad
 ├── repositories/
+│   ├── task_repository.dart       # Interfaz TaskRepository (abstracta)
+│   ├── local_task_repository.dart # TaskRepository sobre almacenamiento local
 │   └── favorites_repository.dart  # Favoritas en SQLite (tabla favorites)
+├── viewmodels/
+│   └── task_list_view_model.dart  # ChangeNotifier: lista, filtros, favoritas
 ├── services/
 │   ├── task_storage.dart          # Tareas en shared_preferences (JSON)
 │   ├── cloudinary_service.dart    # Subida de fotos (preset sin firma)
 │   └── location_service.dart      # Ubicación actual con permisos
-├── screens/
-│   ├── home_screen.dart           # Lista, filtros, favoritas
-│   ├── task_form_screen.dart      # Crear/editar (ubicación y foto)
-│   ├── task_detail_screen.dart    # Detalle de la tarea
-│   ├── task_map_screen.dart       # Mapa con marcadores
-│   └── location_picker_screen.dart# Elegir ubicación en el mapa
-└── widgets/
-    ├── task_tile.dart             # Elemento de la lista
-    ├── task_photo.dart            # Foto con carga y error
-    └── osm_layers.dart            # Teselas, atribución y pin de OSM
+└── views/
+    ├── home_screen.dart           # Lista, filtros, favoritas
+    ├── login_screen.dart          # Inicio de sesión
+    ├── task_form_screen.dart      # Crear/editar (ubicación y foto)
+    ├── task_detail_screen.dart    # Detalle de la tarea
+    ├── task_map_screen.dart       # Mapa con marcadores
+    ├── location_picker_screen.dart# Elegir ubicación en el mapa
+    └── widgets/                   # task_tile, task_photo, osm_layers
+
+Rutas: `/login`, `/` (lista), `/tarea/nueva`, `/tarea/:id` (detalle) y `/mapa`.
 test/                              # Pruebas (ver abajo)
 ```
 

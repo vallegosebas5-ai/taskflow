@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../models/task.dart';
+import '../../models/task.dart';
 
 /// Elemento de la lista que muestra una tarea.
 class TaskTile extends StatelessWidget {

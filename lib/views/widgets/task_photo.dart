@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../services/cloudinary_service.dart';
+import '../../services/cloudinary_service.dart';
 
 /// Foto de la tarea con indicador de carga y mensaje si no se puede mostrar.
 class TaskPhoto extends StatelessWidget {

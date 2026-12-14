@@ -3,7 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/location_service.dart';
-import '../widgets/osm_layers.dart';
+import 'widgets/osm_layers.dart';
 
 /// Pantalla para elegir la ubicación de una tarea tocando el mapa.
 /// Devuelve el [LatLng] elegido con `Navigator.pop`.

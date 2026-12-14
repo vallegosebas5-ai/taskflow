@@ -3,7 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../config/app_config.dart';
+import '../../config/app_config.dart';
 
 /// Centro por defecto del mapa cuando no hay ubicaciones (La Paz, Bolivia).
 const defaultMapCenter = LatLng(-16.4955, -68.1336);

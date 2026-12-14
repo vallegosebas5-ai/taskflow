@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/home_screen.dart';
+import 'package:taskflow/main.dart';
 
 import '../helpers/in_memory_favorites_repository.dart';
 
@@ -19,9 +19,7 @@ Future<void> _pumpHome(
   WidgetTester tester,
   InMemoryFavoritesRepository favorites,
 ) async {
-  await tester.pumpWidget(
-    MaterialApp(home: HomeScreen(favoritesRepository: favorites)),
-  );
+  await tester.pumpWidget(TaskFlowApp(favoritesRepository: favorites));
   await tester.pumpAndSettle();
 }
 

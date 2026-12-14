@@ -7,7 +7,7 @@ import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/task_form_screen.dart';
+import 'package:taskflow/views/task_form_screen.dart';
 import 'package:taskflow/services/cloudinary_service.dart';
 
 const _photoUrl = 'https://res.cloudinary.com/demo/image/upload/v1/foto.jpg';

@@ -1,8 +1,12 @@
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:taskflow/models/task.dart';
-import 'package:taskflow/screens/task_map_screen.dart';
+import 'package:taskflow/views/task_map_screen.dart';
+
+import '../helpers/pump_helpers.dart';
 
 void main() {
   final withLocation1 = Task(
@@ -25,18 +29,24 @@ void main() {
     dueDate: DateTime(2026, 12, 13),
   );
 
-  Future<List<Task>> pumpMap(WidgetTester tester, List<Task> tasks) async {
-    final opened = <Task>[];
-    await tester.pumpWidget(
-      MaterialApp(
-        home: TaskMapScreen(
-          tasks: () => tasks,
-          onOpenTask: (task) async => opened.add(task),
-          loadTiles: false,
+  /// Devuelve los id de las tareas cuyo detalle se abrió (ruta /tarea/:id).
+  Future<List<String>> pumpMap(WidgetTester tester, List<Task> tasks) async {
+    SharedPreferences.setMockInitialValues({});
+    final opened = <String>[];
+    await pumpScreen(
+      tester,
+      screen: const TaskMapScreen(loadTiles: false),
+      tasks: tasks,
+      routes: [
+        GoRoute(
+          path: '/tarea/:id',
+          builder: (context, state) {
+            opened.add(state.pathParameters['id']!);
+            return const Scaffold(body: Text('detalle'));
+          },
         ),
-      ),
+      ],
     );
-    await tester.pumpAndSettle();
     return opened;
   }
 
@@ -64,7 +74,7 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey('marker-b')));
     await tester.pumpAndSettle();
-    expect(opened.single.id, 'b');
+    expect(opened.single, 'b');
   });
 
   testWidgets('sin ubicaciones muestra un aviso', (tester) async {
